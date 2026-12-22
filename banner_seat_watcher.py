@@ -19,7 +19,7 @@ TERM = "202620"
 TERM_NAME = "Spring 2027"
 
 # CRNs to watch. Add more like: ["20009", "20010"]
-CRNS = ["20009"]         # AERO 225-02 Mechanics of Solids
+CRNS = ["20009", "20321", "20391"]         # AERO 225-02 Mechanics of Solids
 
 NTFY_TOPIC = "s-ku-seats-CHANGE-ME"   # same topic you subscribe to in ntfy
 NTFY_TOPIC = os.environ.get("NTFY_TOPIC") or NTFY_TOPIC   # GitHub secret overrides
