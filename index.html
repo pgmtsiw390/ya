@@ -76,6 +76,8 @@
     padding:5px 10px;border-radius:8px;cursor:pointer}
   .seg button.on{background:var(--line);color:var(--text)}
   svg.chart{width:100%;height:auto;display:block}
+  .chead{font-size:13.5px;font-weight:650;margin-bottom:6px}
+  .chead span{color:var(--muted);font-weight:500;font-size:12px;margin-left:4px}
   .legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:8px}
   .legend span::before{content:"";display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle;background:var(--blue)}
   .legend .cap::before{background:none;border-top:2px dashed var(--muted);height:0}
@@ -265,19 +267,28 @@
   }
 
   function renderChart() {
+    const crns = Object.keys(data.courses || {});
+    if (!crns.length) { $("chart").innerHTML = `<div class="empty">No courses yet.</div>`; return; }
+    $("chart").innerHTML = crns.map((crn, i) => {
+      const c = data.courses[crn];
+      const head = crns.length > 1
+        ? `<div class="chead"${i ? ' style="margin-top:18px"' : ""}>${esc(c.short || "CRN " + crn)}${c.title ? " · " + esc(c.title) : ""} <span>CRN ${crn}</span></div>` : "";
+      return head + chartSvg(crn, c);
+    }).join("");
+  }
+
+  function chartSvg(crn, c) {
     const W = 400, H = 170, P = {l:26, r:8, t:10, b:22};
     const now = Date.now()/1000, from = now - hours*3600;
-    const crn = Object.keys(data.courses || {})[0];
-    const c = crn && data.courses[crn];
     const pts = (c?.history || []).filter(h => h[0] >= from);
-    if (!pts.length) { $("chart").innerHTML = `<div class="empty">No checks in this time range yet.</div>`; return; }
+    if (!pts.length) return `<div class="empty">No checks in this time range yet.</div>`;
     const cap = Math.max(...pts.map(p => p[3] || 0), ...pts.map(p => p[2] || 0), 1);
     const lo = Math.max(0, Math.min(...pts.map(p => p[2])) - Math.ceil(cap*0.15));
     const x = s => P.l + (s - from) / (now - from) * (W - P.l - P.r);
     const y = v => P.t + (1 - (v - lo) / (cap - lo || 1)) * (H - P.t - P.b);
     let d = `M${x(pts[0][0])},${y(pts[0][2])}`;
     for (let i = 1; i < pts.length; i++) {
-      // break the line across gaps longer than 20 min (between runs)
+      // break the line across gaps longer than 20 min (watcher not checking)
       if (pts[i][0] - pts[i-1][0] > 1200) d += ` M${x(pts[i][0])},${y(pts[i][2])}`;
       else d += ` H${x(pts[i][0])} V${y(pts[i][2])}`;
     }
@@ -292,7 +303,7 @@
       `<text x="${P.l-8}" y="${y(v)+4}" fill="var(--muted)" font-size="10.5" text-anchor="end">${v}</text>`).join("");
     const evs = (data.events || []).filter(e => e.crn === crn && e.t >= from && e.enrolledTo != null)
       .map(e => `<circle cx="${x(e.t)}" cy="${y(e.enrolledTo)}" r="3.5" fill="${e.to > e.from ? "var(--green)" : "var(--red)"}" stroke="var(--card)" stroke-width="2"/>`).join("");
-    $("chart").innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Enrollment chart">
+    return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Enrollment chart for CRN ${crn}">
       ${ticks.join("")}
       <line x1="${P.l}" x2="${W-P.r}" y1="${y(cap)}" y2="${y(cap)}" stroke="var(--muted)" stroke-dasharray="5 5"/>
       ${yl}
@@ -445,7 +456,10 @@
         avail:lastAvail, actual:enrolled, cap:36,
         lastChange: events.length ? new Date(events[events.length-1].t*1000).toISOString() : null,
         linked:[{crn:"20066",course:"Civil Engineering 225"},{crn:"20155",course:"Mechanical Engineering 325"}],
-        history:hist } },
+        history:hist },
+        "20412":{ name:"Mathematics 211-03 Differential Equations (CRN 20412)", short:"Mathematics 211-03",
+          title:"Differential Equations", avail:0, actual:40, cap:40, linked:[],
+          history:hist.map(h => [h[0], 0, 40, 40]) } },
       events
     };
   }
